@@ -69,7 +69,12 @@ static int xsltGetHTMLIDs(const xmlChar *version, const xmlChar **publicID,
 			  const xmlChar **systemID);
 #endif
 
+#ifdef __wasm__
+/* The stack of a WebAssembly engine has 1 MB, and a template takes some 2 KB. */
+int xsltMaxDepth = 400;
+#else
 int xsltMaxDepth = 3000;
+#endif
 int xsltMaxVars = 15000;
 
 /*
