@@ -1724,6 +1724,27 @@ xsltSaveResultTo(xmlOutputBufferPtr buf, xmlDocPtr result,
     return(buf->written - base);
 }
 
+/*
+ * The encoder for @encoding, NULL for UTF-8. libxml2 may lack one for an
+ * encoding that only ICU knows; the result is then UTF-8, as XSLT 1.0
+ * (16.1) allows, but not silently.
+ */
+static xmlCharEncodingHandlerPtr
+xsltFindEncoder(const xmlChar *encoding) {
+    xmlCharEncodingHandlerPtr encoder;
+
+    /* Don't use UTF-8 dummy encoder */
+    if ((xmlStrcasecmp(encoding, BAD_CAST "UTF-8") == 0) ||
+        (xmlStrcasecmp(encoding, BAD_CAST "UTF8") == 0))
+	return(NULL);
+    encoder = xmlFindCharEncodingHandler((char *) encoding);
+    if (encoder == NULL)
+	xsltGenericError(xsltGenericErrorContext,
+		"xsl:output: writing UTF-8: libxml2 doesn't know the encoding "
+		"%s (rare ones are in the package libxml2-icu)\n", encoding);
+    return(encoder);
+}
+
 /**
  * xsltSaveResultToFilename:
  * @URL:  a filename or URL
@@ -1750,12 +1771,8 @@ xsltSaveResultToFilename(const char *URL, xmlDocPtr result,
 
     XSLT_GET_IMPORT_PTR(encoding, style, encoding)
     if (encoding != NULL) {
-	xmlCharEncodingHandlerPtr encoder = NULL;
+	xmlCharEncodingHandlerPtr encoder = xsltFindEncoder(encoding);
 
-        /* Don't use UTF-8 dummy encoder */
-        if ((xmlStrcasecmp(encoding, BAD_CAST "UTF-8") != 0) &&
-            (xmlStrcasecmp(encoding, BAD_CAST "UTF8") != 0))
-	    encoder = xmlFindCharEncodingHandler((char *) encoding);
 	buf = xmlOutputBufferCreateFilename(URL, encoder, compression);
     } else {
 	buf = xmlOutputBufferCreateFilename(URL, NULL, compression);
@@ -1792,12 +1809,8 @@ xsltSaveResultToFile(FILE *file, xmlDocPtr result, xsltStylesheetPtr style) {
 
     XSLT_GET_IMPORT_PTR(encoding, style, encoding)
     if (encoding != NULL) {
-	xmlCharEncodingHandlerPtr encoder = NULL;
+	xmlCharEncodingHandlerPtr encoder = xsltFindEncoder(encoding);
 
-        /* Don't use UTF-8 dummy encoder */
-        if ((xmlStrcasecmp(encoding, BAD_CAST "UTF-8") != 0) &&
-            (xmlStrcasecmp(encoding, BAD_CAST "UTF8") != 0))
-	    encoder = xmlFindCharEncodingHandler((char *) encoding);
 	buf = xmlOutputBufferCreateFile(file, encoder);
     } else {
 	buf = xmlOutputBufferCreateFile(file, NULL);
@@ -1835,12 +1848,8 @@ xsltSaveResultToFd(int fd, xmlDocPtr result, xsltStylesheetPtr style) {
 
     XSLT_GET_IMPORT_PTR(encoding, style, encoding)
     if (encoding != NULL) {
-	xmlCharEncodingHandlerPtr encoder = NULL;
+	xmlCharEncodingHandlerPtr encoder = xsltFindEncoder(encoding);
 
-        /* Don't use UTF-8 dummy encoder */
-        if ((xmlStrcasecmp(encoding, BAD_CAST "UTF-8") != 0) &&
-            (xmlStrcasecmp(encoding, BAD_CAST "UTF8") != 0))
-	    encoder = xmlFindCharEncodingHandler((char *) encoding);
 	buf = xmlOutputBufferCreateFd(fd, encoder);
     } else {
 	buf = xmlOutputBufferCreateFd(fd, NULL);
@@ -1877,12 +1886,8 @@ xsltSaveResultToString(xmlChar **doc_txt_ptr, int * doc_txt_len,
 
     XSLT_GET_IMPORT_PTR(encoding, style, encoding)
     if (encoding != NULL) {
-	xmlCharEncodingHandlerPtr encoder = NULL;
+	xmlCharEncodingHandlerPtr encoder = xsltFindEncoder(encoding);
 
-        /* Don't use UTF-8 dummy encoder */
-        if ((xmlStrcasecmp(encoding, BAD_CAST "UTF-8") != 0) &&
-            (xmlStrcasecmp(encoding, BAD_CAST "UTF8") != 0))
-	    encoder = xmlFindCharEncodingHandler((char *) encoding);
 	buf = xmlAllocOutputBuffer(encoder);
     } else {
 	buf = xmlAllocOutputBuffer(NULL);
